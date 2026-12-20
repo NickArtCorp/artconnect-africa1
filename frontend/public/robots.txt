@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /messages
+Disallow: /settings
+Disallow: /checkout
+Disallow: /admin
+
+Sitemap: https://art-connect-africa.vercel.app/sitemap.xml
+Sitemap: https://art-connect-africa.vercel.app/api/sitemap.xml

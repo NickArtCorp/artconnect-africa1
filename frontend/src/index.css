@@ -1,0 +1,310 @@
+@import url('https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+    margin: 0;
+    font-family: 'Futura Bk BT', 'Futura', 'Jost', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* FIX: Prevent Radix UI Portals from leaving pointer-events: none on body when unmounted by Framer Motion */
+body[data-scroll-locked] {
+    pointer-events: auto !important;
+}
+body {
+    pointer-events: auto !important;
+}
+
+h1, h2, h3, h4, h5, h6, button, input, select, textarea {
+    font-family: 'Futura Bk BT', 'Futura', 'Jost', sans-serif;
+}
+
+code, pre {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+@layer base {
+    :root {
+        /* Charte Graphique ArtConnect Africa — Light Theme */
+        --brand-ink: #1d1d1b;
+        --brand-burgundy: #8f1b15;
+        --brand-terracotta: #98261c;
+        --brand-bronze: #b66624;
+        --brand-gold: #f7ad3e;
+
+        --background: 40 25% 98%;
+        --foreground: 60 4% 11%;         /* #1d1d1b */
+        --card: 0 0% 100%;
+        --card-foreground: 60 4% 11%;    /* #1d1d1b */
+        --popover: 0 0% 100%;
+        --popover-foreground: 60 4% 11%; /* #1d1d1b */
+        --primary: 5 69% 35%;            /* #98261c Rouge Terre */
+        --primary-foreground: 0 0% 100%;
+        --secondary: 36 28% 93%;
+        --secondary-foreground: 60 4% 11%;
+        --muted: 36 20% 91%;
+        --muted-foreground: 60 4% 36%;
+        --accent: 27 67% 43%;            /* #b66624 Bronze Doré */
+        --accent-foreground: 0 0% 100%;
+        --destructive: 3 74% 32%;        /* #8f1b15 Bordeaux Profond */
+        --destructive-foreground: 0 0% 98%;
+        --border: 36 18% 86%;
+        --input: 36 18% 84%;
+        --ring: 5 69% 35%;
+        --radius: 0.75rem;
+
+        /* Chart tokens aligned to Charte Graphique */
+        --chart-1: 5 69% 35%;   /* #98261c */
+        --chart-2: 27 67% 43%;  /* #b66624 */
+        --chart-3: 36 92% 61%;  /* #f7ad3e */
+        --chart-4: 3 74% 32%;   /* #8f1b15 */
+        --chart-5: 60 4% 11%;   /* #1d1d1b */
+    }
+
+    .dark {
+        /* Charte Graphique ArtConnect Africa — Dark Theme (#1d1d1b base) */
+        --background: 60 4% 11%;         /* #1d1d1b Noir Profond */
+        --foreground: 38 30% 95%;
+        --card: 60 4% 14%;
+        --card-foreground: 38 30% 95%;
+        --popover: 60 4% 14%;
+        --popover-foreground: 38 30% 95%;
+        --primary: 36 92% 61%;           /* #f7ad3e Or Solaire */
+        --primary-foreground: 60 4% 11%; /* #1d1d1b */
+        --secondary: 60 5% 19%;
+        --secondary-foreground: 38 30% 92%;
+        --muted: 60 5% 21%;
+        --muted-foreground: 36 14% 72%;
+        --accent: 27 67% 48%;            /* #b66624 Bronze Doré lifted */
+        --accent-foreground: 0 0% 100%;
+        --destructive: 3 74% 42%;        /* #8f1b15 Bordeaux lifted */
+        --destructive-foreground: 0 0% 98%;
+        --border: 60 5% 22%;
+        --input: 60 5% 22%;
+        --ring: 36 92% 61%;
+
+        /* Dark-mode Chart tokens */
+        --chart-1: 36 92% 61%;  /* #f7ad3e */
+        --chart-2: 27 67% 50%;  /* #b66624 */
+        --chart-3: 5 69% 46%;   /* #98261c */
+        --chart-4: 3 74% 40%;   /* #8f1b15 */
+        --chart-5: 38 25% 84%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.5);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.75);
+}
+
+/* Brochure & Charte Graphique decorative styles */
+.brush-title {
+    @apply relative inline-block z-10 px-6 py-2;
+}
+
+.brush-title::before {
+    content: '';
+    @apply absolute inset-0 -z-10 skew-x-[-15deg] transform scale-y-[0.8] rounded-sm;
+    background: linear-gradient(90deg, rgba(152, 38, 28, 0.14), rgba(247, 173, 62, 0.22));
+    clip-path: polygon(2% 15%, 95% 5%, 98% 85%, 5% 95%);
+}
+
+.african-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23b66624' fill-opacity='0.07'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Glass effect */
+.glass {
+    background: rgba(252, 250, 247, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .glass {
+    background: rgba(29, 29, 27, 0.88);
+}
+
+/* Message styles */
+.message-sent {
+    background: linear-gradient(135deg, #8f1b15 0%, #98261c 55%, #b66624 100%);
+    color: #ffffff;
+}
+
+.dark .message-sent {
+    background: linear-gradient(135deg, #b66624 0%, #f7ad3e 100%);
+    color: #1d1d1b;
+}
+
+.message-received {
+    background: hsl(var(--card));
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+    animation: slideUp 0.7s ease-out forwards;
+}
+
+@keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(152, 38, 28, 0.35); }
+    50% { box-shadow: 0 0 20px 10px rgba(247, 173, 62, 0.18); }
+}
+
+.animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Stagger animation */
+.stagger-children > * {
+    opacity: 0;
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+.stagger-children > *:nth-child(1) { animation-delay: 0.1s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.2s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.3s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.4s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.5s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.6s; }
+
+/* Gradient text (Charte Graphique: Bordeaux -> Rouge Terre -> Bronze -> Or) */
+.gradient-text {
+    background: linear-gradient(135deg, #8f1b15 0%, #98261c 35%, #b66624 70%, #f7ad3e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.dark .gradient-text {
+    background: linear-gradient(135deg, #f7ad3e 0%, #b66624 55%, #98261c 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Hero gradient */
+.hero-gradient {
+    background: linear-gradient(135deg,
+        rgba(143, 27, 21, 0.08) 0%,
+        rgba(182, 102, 36, 0.05) 50%,
+        rgba(247, 173, 62, 0.11) 100%
+    );
+}
+
+.dark .hero-gradient {
+    background: linear-gradient(135deg,
+        rgba(143, 27, 21, 0.18) 0%,
+        rgba(182, 102, 36, 0.10) 50%,
+        rgba(247, 173, 62, 0.12) 100%
+    );
+}
+
+/* Card hover effect */
+.card-hover {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -15px rgba(152, 38, 28, 0.18);
+}
+
+/* Line clamp */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Selection */
+::selection {
+    background-color: rgba(247, 173, 62, 0.35);
+    color: #1d1d1b;
+}
+
+/* Smooth scroll */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Stat card */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #8f1b15, #98261c, #b66624, #f7ad3e);
+}
+
+/* Brand stripe */
+.flag-stripe {
+    height: 4px;
+    background: linear-gradient(90deg,
+        #8f1b15 0% 25%,
+        #98261c 25% 50%,
+        #b66624 50% 75%,
+        #f7ad3e 75% 100%
+    );
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+}
