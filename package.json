@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "install:frontend": "cd frontend && (command -v bun >/dev/null 2>&1 && bun install || npm install --include=dev --legacy-peer-deps)",
-    "build:frontend": "cd frontend && (test -f node_modules/.bin/craco || (command -v bun >/dev/null 2>&1 && bun install || npm install --include=dev --legacy-peer-deps)) && npm run build",
+    "build:frontend": "cd frontend && (test -f node_modules/.bin/vite || (command -v bun >/dev/null 2>&1 && bun install || npm install --include=dev --legacy-peer-deps)) && npm run build",
     "lint": "cd frontend && npm run lint",
     "dev": "tsx server.ts",
     "start": "node dist/server.cjs",

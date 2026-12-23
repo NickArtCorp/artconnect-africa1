@@ -18,7 +18,7 @@ export function formatBytes(bytes, isFrench = true) {
 /**
  * Word count and limits for descriptions and presentations
  */
-export const MAX_WORDS_LIMIT = 2000;
+export const MAX_WORDS_LIMIT = 200;
 
 export function countWords(text) {
   if (!text || typeof text !== 'string') return 0;

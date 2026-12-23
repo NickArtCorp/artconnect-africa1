@@ -4,7 +4,6 @@
   "private": true,
   "dependencies": {
     "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
-    "@craco/craco": "^7.1.0",
     "@hookform/resolvers": "^5.0.1",
     "@radix-ui/react-accordion": "^1.2.8",
     "@radix-ui/react-alert-dialog": "^1.1.11",
@@ -38,7 +37,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "cra-template": "1.2.0",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.38.0",
@@ -52,7 +50,6 @@
     "react-hook-form": "^7.56.2",
     "react-resizable-panels": "^3.0.1",
     "react-router-dom": "^7.5.1",
-    "react-scripts": "5.0.1",
     "recharts": "^3.6.0",
     "sonner": "^2.0.3",
     "tailwind-merge": "^3.2.0",
@@ -61,14 +58,12 @@
     "ts-node": "^10.9.2",
     "typescript": "^7.0.2",
     "vaul": "^1.1.2",
-    "webpack": "^5.98.0",
     "zod": "^3.24.4",
     "zustand": "^5.0.12"
   },
   "scripts": {
-    "start": "craco start",
-    "build": "NODE_ENV=production craco build",
-    "test": "craco test",
+    "start": "vite --host 0.0.0.0 --port 3000",
+    "build": "vite build",
     "lint": "eslint src"
   },
   "browserslist": {
@@ -86,7 +81,7 @@
   "devDependencies": {
     "@emergentbase/visual-edits": "https://assets.emergent.sh/npm/emergentbase-visual-edits-1.0.8.tgz",
     "@eslint/js": "9.23.0",
-    "@pmmmwh/react-refresh-webpack-plugin": "^0.6.2",
+    "@vitejs/plugin-react": "^4.3.4",
     "ajv": "^8.18.0",
     "ajv-keywords": "^5.1.0",
     "eslint": "9.23.0",
@@ -94,6 +89,7 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.4",
     "eslint-plugin-react-hooks": "5.2.0",
-    "globals": "15.15.0"
+    "globals": "15.15.0",
+    "vite": "^6.0.0"
   }
 }

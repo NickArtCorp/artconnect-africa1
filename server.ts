@@ -1358,7 +1358,7 @@ function sanitizeSafeMediaUrl(url?: any, allowDicebear = false): string | null {
   }
 }
 
-function isWithinWordLimit(text: any, maxWords = 2000): boolean {
+function isWithinWordLimit(text: any, maxWords = 200): boolean {
   if (text === undefined || text === null) return true;
   if (typeof text !== "string") return false;
   const words = text.trim().split(/\s+/).filter(Boolean);
@@ -4001,8 +4001,8 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
   if (!address || address.length > 300) {
     return res.status(400).json({ detail: "L'adresse est obligatoire." });
   }
-  if (!isWithinWordLimit(bio, 2000)) {
-    return res.status(400).json({ detail: "La présentation ne peut pas dépasser 2000 mots." });
+  if (!isWithinWordLimit(bio)) {
+    return res.status(400).json({ detail: "La présentation ne peut pas dépasser 200 mots." });
   }
 
   const visitorType = body.visitor_type === "organisation" ? "organisation" : "individual";
@@ -7340,8 +7340,8 @@ app.post(
     const content_type = ["text", "image", "video"].includes(rawType) ? rawType : "text";
     const text_content = typeof req.body?.text_content === "string" ? req.body.text_content.trim() : "";
 
-    if (text_content.length > 5000) {
-      return res.status(400).json({ detail: "Le texte est trop long (max 5000 caractères)." });
+    if (!isWithinWordLimit(text_content, 3000)) {
+      return res.status(400).json({ detail: "Le poste ne peut pas dépasser 3000 mots." });
     }
 
     let safeMediaUrl: string | null = null;
@@ -7423,9 +7423,9 @@ app.post(
         }
 
         const text_content = typeof req.body?.text_content === "string" ? req.body.text_content.trim() : "";
-        if (text_content.length > 5000) {
+        if (!isWithinWordLimit(text_content, 3000)) {
           removeUploadedFileSafe(req.file.path);
-          res.status(400).json({ detail: "Le texte est trop long (max 5000 caractères)." });
+          res.status(400).json({ detail: "Le poste ne peut pas dépasser 3000 mots." });
           return;
         }
 
