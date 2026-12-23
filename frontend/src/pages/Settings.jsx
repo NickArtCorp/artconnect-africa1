@@ -155,7 +155,7 @@ export default function Settings() {
       return;
     }
     if (countWords(formData.bio) > MAX_WORDS_LIMIT) {
-      toast.error(t.common?.isFrench ? "La présentation ne peut pas dépasser 2000 mots." : "Presentation cannot exceed 2000 words.");
+      toast.error(t.common?.isFrench ? "La présentation ne peut pas dépasser 200 mots." : "Presentation cannot exceed 200 words.");
       return;
     }
 
@@ -522,7 +522,7 @@ export default function Settings() {
                 />
                 {countWords(formData.bio) > MAX_WORDS_LIMIT && (
                   <p className="text-xs text-destructive font-medium mt-1">
-                    {t.common?.isFrench ? "La présentation ne peut pas dépasser 2000 mots." : "Presentation cannot exceed 2000 words."}
+                    {t.common?.isFrench ? "La présentation ne peut pas dépasser 200 mots." : "Presentation cannot exceed 200 words."}
                   </p>
                 )}
               </div>

@@ -4292,8 +4292,8 @@ app.put("/api/artists/me", requireAuth, requireApproved, writeLimiter, (req: any
   if (body.address !== undefined && (typeof body.address !== "string" || !body.address.trim() || body.address.trim().length > 300)) {
     return res.status(400).json({ detail: "L'adresse est obligatoire." });
   }
-  if (body.bio !== undefined && !isWithinWordLimit(body.bio, 2000)) {
-    return res.status(400).json({ detail: "La présentation ne peut pas dépasser 2000 mots." });
+  if (body.bio !== undefined && !isWithinWordLimit(body.bio, 200)) {
+    return res.status(400).json({ detail: "La présentation ne peut pas dépasser 200 mots." });
   }
 
   let validatedWebsite = user.website;
@@ -6809,7 +6809,7 @@ app.post(
         const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
         if (!isWithinWordLimit(description)) {
           removeUploadedFileSafe(req.file.path);
-          res.status(400).json({ detail: "La description ne peut pas dépasser 2000 mots." });
+          res.status(400).json({ detail: "La description ne peut pas dépasser 200 mots." });
           return;
         }
 
@@ -7240,8 +7240,8 @@ app.post(
     }
 
     const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-    if (message.length > 2000) {
-      return res.status(400).json({ detail: "Le message de candidature est trop long (max 2000 caractères)." });
+    if (message.length > 200) {
+      return res.status(400).json({ detail: "Le message de candidature est trop long (max 200 caractères)." });
     }
 
     const existingApps = Array.isArray(proj.applications) ? proj.applications : [];
@@ -7578,7 +7578,7 @@ app.post(
     const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
     const parent_id = typeof req.body?.parent_id === "string" ? req.body.parent_id.trim() : null;
     if (!content || content.length > 2000) {
-      return res.status(400).json({ detail: "Le commentaire doit contenir entre 1 et 2000 caractères." });
+      return res.status(400).json({ detail: "Le commentaire doit contenir entre 1 et 200 caractères." });
     }
 
     const commentId = uuidv4();

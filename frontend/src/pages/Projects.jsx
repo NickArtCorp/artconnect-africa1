@@ -55,7 +55,7 @@ export default function Projects() {
     }
 
     if (countWords(newProject.description) > MAX_WORDS_LIMIT) {
-      toast.error(t.common?.isFrench ? "La description ne peut pas dépasser 2000 mots." : "Description cannot exceed 2000 words.");
+      toast.error(t.common?.isFrench ? "La description ne peut pas dépasser 200 mots." : "Description cannot exceed 200 words.");
       return;
     }
 
@@ -356,7 +356,7 @@ export default function Projects() {
                     />
                     {countWords(newProject.description) > MAX_WORDS_LIMIT && (
                       <p className="text-xs text-destructive font-medium mt-1">
-                        {t.common?.isFrench ? "La description ne peut pas dépasser 2000 mots." : "Description cannot exceed 2000 words."}
+                        {t.common?.isFrench ? "La description ne peut pas dépasser 200 mots." : "Description cannot exceed 200 words."}
                       </p>
                     )}
                   </div>

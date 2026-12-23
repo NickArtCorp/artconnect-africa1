@@ -131,7 +131,7 @@ export default function Dashboard() {
     }
 
     if (countWords(uploadDesc) > MAX_WORDS_LIMIT) {
-      toast.error(isFrench ? "La description ne peut pas dépasser 2000 mots." : "Description cannot exceed 2000 words.");
+      toast.error(isFrench ? "La description ne peut pas dépasser 200 mots." : "Description cannot exceed 200 words.");
       return;
     }
 
@@ -361,7 +361,7 @@ export default function Dashboard() {
                         <Textarea value={uploadDesc} onChange={(e) => setUploadDesc(e.target.value)} placeholder={t.dashboard.description} rows={2} />
                         {countWords(uploadDesc) > MAX_WORDS_LIMIT && (
                           <p className="text-xs text-destructive font-medium mt-1">
-                            {t.common?.isFrench ? "La description ne peut pas dépasser 2000 mots." : "Description cannot exceed 2000 words."}
+                            {t.common?.isFrench ? "La description ne peut pas dépasser 200 mots." : "Description cannot exceed 200 words."}
                           </p>
                         )}
                       </div>
