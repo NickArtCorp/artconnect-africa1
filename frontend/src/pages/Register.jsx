@@ -412,7 +412,7 @@ function PersonnePhysiqueForm({ onSuccess }) {
 
       <div className="space-y-2">
         <div className="flex justify-between items-center">
-          <Label>{formData.profile_tag === 'artist' ? t.auth.biographyArtist : t.auth.presentationIndividual}</Label>
+          <Label>{formData.profile_tag === 'artist' ? t.auth.biographyArtist : t.auth.presentationIndividual} <span className="text-xs text-primary font-semibold">({isFrench ? '200 mots maximum' : 'max 200 words'})</span></Label>
           <span className={`text-xs font-medium ${currentWordCount > wordLimit ? 'text-destructive' : 'text-muted-foreground'}`}>
             {currentWordCount} / {wordLimit} {t.auth.words || 'mots'}
           </span>
@@ -839,7 +839,7 @@ function PersonneMoraleForm({ onSuccess }) {
 
       <div className="space-y-2">
         <div className="flex justify-between items-center">
-          <Label>{t.auth.presentationOrg} *</Label>
+          <Label>{t.auth.presentationOrg} * <span className="text-xs text-primary font-semibold">({isFrench ? '200 mots maximum' : 'max 200 words'})</span></Label>
           <span className={`text-xs font-medium ${currentWordCount > wordLimit ? 'text-destructive' : 'text-muted-foreground'}`}>
             {currentWordCount} / {wordLimit} {t.auth.words || 'mots'}
           </span>
