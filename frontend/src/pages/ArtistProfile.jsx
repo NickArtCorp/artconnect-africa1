@@ -678,7 +678,22 @@ export default function ArtistProfile() {
                         <p className="text-muted-foreground text-sm max-w-md mx-auto">
                           {currentUser?.id === artist?.id 
                             ? "Mettez en valeur votre art en ajoutant vos photos, vidéos et présentations à votre galerie." 
-                            : "L'artiste publiera prochainement des photos et vidéos de ses œuvres et créations."}
+                            : (() => {
+                                const isFrench = !isEn;
+                                const tag = artist?.profile_tag;
+                                const role = artist?.role;
+                                const type = artist?.account_type;
+                                if (tag === 'professional' || role === 'personne_morale' || type === 'institution') {
+                                  return isFrench ? "Le professionnel publiera prochainement des photos et vidéos de ses œuvres et créations." : "The professional will soon publish photos and videos of their works and creations.";
+                                }
+                                if (tag === 'media') {
+                                  return isFrench ? "Le média publiera prochainement des photos et vidéos de ses œuvres et créations." : "The media outlet will soon publish photos and videos of their works and creations.";
+                                }
+                                if (tag === 'artist' || role === 'artist') {
+                                  return isFrench ? "L'artiste publiera prochainement des photos et vidéos de ses œuvres et créations." : "The artist will soon publish photos and videos of their works and creations.";
+                                }
+                                return isFrench ? "Le membre publiera prochainement des photos et vidéos de ses œuvres et créations." : "The member will soon publish photos and videos of their works and creations.";
+                              })()}
                         </p>
                         {currentUser?.id === artist?.id && (
                           <div className="mt-6">
