@@ -28,7 +28,7 @@ const POPULAR_METIERS = [
 ];
 
 const POPULAR_STRUCTURES = [
-  'Entreprise', 'Association', 'ONG'
+  'Entreprise', 'Association', 'ONG', 'Media'
 ];
 
 const POPULAR_CITIES = [

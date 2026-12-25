@@ -425,6 +425,10 @@ export const STRUCTURE_TYPE_TRANSLATIONS = {
   "ONG": {
     fr: "ONG", en: "NGO", pt: "ONG", es: "ONG", ar: "منظمة غير حكومية",
     sw: "NGO", af: "NRO", mg: "ONG", ti: "ዘይመንግስታዊ ትካል", so: "Hay'ad Aan Dawli Ahayn", am: "መንግስታዊ ያልሆነ ድርጅት"
+  },
+  "Media": {
+    fr: "Média", en: "Media", pt: "Média", es: "Medios", ar: "إعلام",
+    sw: "Vyombo vya Habari", af: "Media", mg: "Fampahalalana", ti: "ሜድያ", so: "Warbaahin", am: "ሚዲያ"
   }
 };
 

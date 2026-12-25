@@ -23,6 +23,17 @@ import {
   formatBracketLabel
 } from '@/lib/financialBrackets';
 
+const MEDIA_PROFESSIONS = [
+  "Journaliste",
+  "Animateur / Présentateur",
+  "Chroniqueur",
+  "Rédacteur / Rédactrice",
+  "Réalisateur TV / Radio",
+  "Technicien média",
+  "Photographe de presse",
+  "Critique culturel"
+];
+
 function PersonnePhysiqueForm({ onSuccess }) {
   const { language, t } = useLanguageStore();
   const { countries, sectors, domains, metiers, genders, incomeBrackets, ageBrackets, currencies, fetchReferenceData } = useReferenceStore();
@@ -31,7 +42,8 @@ function PersonnePhysiqueForm({ onSuccess }) {
   const [currencyTouched, setCurrencyTouched] = useState(false);
   const [formData, setFormData] = useState({
     email: '', password: '', password_confirm: '', first_name: '', last_name: '',
-    country: '', country_origin: '', diaspora_country: '', custom_diaspora_country: '', city: '', subregion: '', gender: '', domain: '', profession: '',
+    country: '', country_origin: '', diaspora_country: '', custom_diaspora_country: '', city: '', subregion: '', gender: '', 
+    domain: '', profession: '', domains: [], professions: [],
     bio: '', additional_info: '', role: 'personne_physique',
     profile_tag: 'artist', age_bracket: '', declared_currency: 'USD', income_bracket: '', reference_person_name: '', reference_person_email: '',
     phone: '', address: '', website: '', referral_partner_code: ''
@@ -72,8 +84,65 @@ function PersonnePhysiqueForm({ onSuccess }) {
     setFormData({ ...formData, domain: value, profession: '' });
 
   const handleProfileTagChange = (value) => {
-    setFormData({ ...formData, profile_tag: value, domain: '', profession: '' });
+    setFormData({ ...formData, profile_tag: value, domain: '', profession: '', domains: [], professions: [] });
   };
+
+  const toggleDomain = (domainName) => {
+    const current = formData.domains || [];
+    if (current.includes(domainName)) {
+      setFormData({ ...formData, domains: current.filter(d => d !== domainName), professions: [] });
+    } else {
+      setFormData({ ...formData, domains: [...current, domainName] });
+    }
+  };
+
+  const toggleProfessionalProfession = (profName) => {
+    const current = formData.professions || [];
+    if (current.includes(profName)) {
+      setFormData({ ...formData, professions: current.filter(p => p !== profName) });
+    } else {
+      if (current.length >= 3) {
+        toast.error(isFrench ? 'Vous pouvez sélectionner au maximum 3 métiers de prédilection.' : 'You can select a maximum of 3 preferred professions.');
+        return;
+      }
+      setFormData({ ...formData, professions: [...current, profName] });
+    }
+  };
+
+  const toggleMediaProfession = (profName) => {
+    const current = formData.professions || [];
+    if (current.includes(profName)) {
+      setFormData({ ...formData, professions: current.filter(p => p !== profName) });
+    } else {
+      setFormData({ ...formData, professions: [...current, profName] });
+    }
+  };
+
+  const selectedDomainObjs = domainOptions.filter(s => (formData.domains || []).includes(s.name_fr || s.name));
+  const aggregatedProfessionalMetiers = [];
+  if (selectedDomainObjs.length > 0) {
+    selectedDomainObjs.forEach(dom => {
+      if (dom.categories?.length > 0) {
+        dom.categories.forEach(cat => {
+          cat.metiers?.forEach(m => {
+            if (!aggregatedProfessionalMetiers.includes(m)) aggregatedProfessionalMetiers.push(m);
+          });
+        });
+      } else if (metiers[dom.name] || metiers[dom.name_fr]) {
+        (metiers[dom.name] || metiers[dom.name_fr]).forEach(m => {
+          if (!aggregatedProfessionalMetiers.includes(m)) aggregatedProfessionalMetiers.push(m);
+        });
+      }
+    });
+  } else {
+    Object.values(metiers).forEach(list => {
+      if (Array.isArray(list)) {
+        list.forEach(m => {
+          if (!aggregatedProfessionalMetiers.includes(m)) aggregatedProfessionalMetiers.push(m);
+        });
+      }
+    });
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,6 +168,35 @@ function PersonnePhysiqueForm({ onSuccess }) {
     if (countWords(formData.bio) > wordLimit) {
       return;
     }
+
+    let finalDomains = formData.profile_tag === 'artist' ? [formData.domain].filter(Boolean) : (formData.domains || []);
+    let finalProfessions = formData.profile_tag === 'artist' ? [formData.profession].filter(Boolean) : (formData.professions || []);
+
+    if (formData.profile_tag === 'artist') {
+      if (!formData.domain || !formData.profession) {
+        toast.error(isFrench ? 'Veuillez sélectionner un domaine et un métier.' : 'Please select a domain and profession.');
+        return;
+      }
+    } else if (formData.profile_tag === 'professional') {
+      if (finalDomains.length === 0) {
+        toast.error(isFrench ? 'Veuillez sélectionner au moins un domaine.' : 'Please select at least one domain.');
+        return;
+      }
+      if (finalProfessions.length === 0 || finalProfessions.length > 3) {
+        toast.error(isFrench ? 'Veuillez choisir entre 1 et 3 métiers de prédilection.' : 'Please choose between 1 and 3 preferred professions.');
+        return;
+      }
+    } else if (formData.profile_tag === 'media') {
+      if (finalDomains.length === 0) {
+        toast.error(isFrench ? 'Veuillez sélectionner au moins un domaine.' : 'Please select at least one domain.');
+        return;
+      }
+      if (finalProfessions.length === 0) {
+        toast.error(isFrench ? 'Veuillez sélectionner au moins un métier média.' : 'Please select at least one media profession.');
+        return;
+      }
+    }
+
     let safeWebsite = '';
     if (formData.website?.trim()) {
       const validated = sanitizeSafeExternalUrl(formData.website.trim());
@@ -114,8 +212,12 @@ function PersonnePhysiqueForm({ onSuccess }) {
     const cleanedData = { 
       ...formData,
       website: safeWebsite,
-      sector: formData.domain,
-      metier: formData.profession,
+      sector: finalDomains.join(', '),
+      domain: finalDomains[0] || '',
+      domains: finalDomains,
+      profession: finalProfessions[0] || '',
+      professions: finalProfessions,
+      metier: finalProfessions.join(', '),
       diaspora_country: finalDiasporaCountry
     };
     const result = await register(cleanedData);
@@ -333,13 +435,182 @@ function PersonnePhysiqueForm({ onSuccess }) {
             <SelectItem value="media">{t.auth.mediaTag}</SelectItem>
           </SelectContent>
         </Select>
-        {formData.profile_tag === 'professional' && (
-          <p className="text-xs text-muted-foreground mt-1">✓ {t.auth.canChooseMultidisciplinary || 'You can choose multidisciplinary'}</p>
-        )}
-        {(formData.profile_tag === 'artist' || formData.profile_tag === 'media') && (
-          <p className="text-xs text-muted-foreground mt-1">ℹ️ {t.auth.chooseSingleDomain || 'Choose only one domain'}</p>
-        )}
       </div>
+
+      {formData.profile_tag === 'artist' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>{t.auth.domain || (isFrench ? 'Domaine' : 'Artistic Domain')} *</Label>
+            <Select value={formData.domain || undefined} onValueChange={handleDomainChange}>
+              <SelectTrigger><SelectValue placeholder={t.auth.selectDomain || (isFrench ? 'Sélectionnez un domaine' : 'Select a domain')} /></SelectTrigger>
+              <SelectContent position="popper" sideOffset={4} className="z-[100] max-h-72">
+                {domainOptions.map((s) => (
+                  <SelectItem key={s.name_fr || s.name} value={s.name_fr || s.name}>
+                    {translateSector(s.name_fr || s.name, domainOptions, language)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>{t.auth.profession || (isFrench ? 'Métier' : 'Profession / Trade')} *</Label>
+            <Select
+              value={formData.profession || undefined}
+              onValueChange={(v) => setFormData({ ...formData, profession: v })}
+              disabled={!formData.domain}
+            >
+              <SelectTrigger><SelectValue placeholder={t.auth.selectProfession || (isFrench ? 'Sélectionnez un métier' : 'Select a profession')} /></SelectTrigger>
+              <SelectContent position="popper" sideOffset={4} className="z-[100] max-h-72">
+                {selectedDomainObj?.categories?.length > 0 ? (
+                  selectedDomainObj.categories.map((cat) => (
+                    <SelectGroup key={cat.name}>
+                      <SelectLabel className="text-primary text-xs uppercase tracking-wider">
+                        {translateCatalogCategory(cat.name_fr || cat.name, language)}
+                      </SelectLabel>
+                      {cat.metiers.map((m) => (
+                        <SelectItem key={`${cat.name}-${m}`} value={m}>{translateProfession(m, language)}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))
+                ) : (
+                  availableMetiers.map((m) => (
+                    <SelectItem key={m} value={m}>{translateProfession(m, language)}</SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      )}
+
+      {formData.profile_tag === 'professional' && (
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <Label>{isFrench ? 'Domaines d’activité (plusieurs possibles)' : 'Domains (multiple allowed)'} *</Label>
+              <span className="text-xs text-muted-foreground">
+                {(formData.domains || []).length} {isFrench ? 'sélectionné(s)' : 'selected'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto p-3 border border-border/60 rounded-xl bg-secondary/10">
+              {domainOptions.map((s) => {
+                const name = s.name_fr || s.name;
+                const isSelected = (formData.domains || []).includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleDomain(name)}
+                    className={`text-left px-3 py-2 rounded-lg text-xs font-medium transition-all border ${
+                      isSelected
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-card text-card-foreground border-border/50 hover:bg-muted/50'
+                    }`}
+                  >
+                    {translateSector(name, domainOptions, language)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <Label>{isFrench ? 'Métiers de prédilection (3 maximum)' : 'Preferred Professions (maximum 3)'} *</Label>
+              <span className="text-xs font-medium text-primary">
+                {(formData.professions || []).length} / 3
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto p-3 border border-border/60 rounded-xl bg-secondary/10">
+              {aggregatedProfessionalMetiers.length === 0 ? (
+                <p className="text-xs text-muted-foreground p-2">
+                  {isFrench ? 'Sélectionnez au moins un domaine ci-dessus pour afficher les métiers correspondants.' : 'Select at least one domain above to view corresponding professions.'}
+                </p>
+              ) : (
+                aggregatedProfessionalMetiers.map((m) => {
+                  const isSelected = (formData.professions || []).includes(m);
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => toggleProfessionalProfession(m)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                        isSelected
+                          ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                          : 'bg-card text-card-foreground border-border/50 hover:bg-muted/50'
+                      }`}
+                    >
+                      {translateProfession(m, language)}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {formData.profile_tag === 'media' && (
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <Label>{isFrench ? 'Domaines couverts (plusieurs possibles)' : 'Covered Domains (multiple allowed)'} *</Label>
+              <span className="text-xs text-muted-foreground">
+                {(formData.domains || []).length} {isFrench ? 'sélectionné(s)' : 'selected'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto p-3 border border-border/60 rounded-xl bg-secondary/10">
+              {domainOptions.map((s) => {
+                const name = s.name_fr || s.name;
+                const isSelected = (formData.domains || []).includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleDomain(name)}
+                    className={`text-left px-3 py-2 rounded-lg text-xs font-medium transition-all border ${
+                      isSelected
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-card text-card-foreground border-border/50 hover:bg-muted/50'
+                    }`}
+                  >
+                    {translateSector(name, domainOptions, language)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <Label>{isFrench ? 'Métiers Média (Animateur, Journaliste, Chroniqueur...)' : 'Media Professions'} *</Label>
+              <span className="text-xs text-muted-foreground">
+                {(formData.professions || []).length} {isFrench ? 'sélectionné(s)' : 'selected'}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 p-3 border border-border/60 rounded-xl bg-secondary/10">
+              {MEDIA_PROFESSIONS.map((mp) => {
+                const isSelected = (formData.professions || []).includes(mp);
+                return (
+                  <button
+                    key={mp}
+                    type="button"
+                    onClick={() => toggleMediaProfession(mp)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                      isSelected
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-card text-card-foreground border-border/50 hover:bg-muted/50'
+                    }`}
+                  >
+                    {mp}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )/* media tag end */}
 
       <div className="p-4 rounded-xl border border-border/60 bg-secondary/20 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -642,11 +913,12 @@ function PersonneMoraleForm({ onSuccess }) {
       {formData.profile_tag === 'professional' && (
         <div className="space-y-2">
           <Label>{t.auth.structureType || t.auth.professionalType || 'Type de structure'} *</Label>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             {[
               { id: 'Entreprise', label: t.auth.company || translateStructureType('Entreprise', language) },
               { id: 'Association', label: t.auth.association || translateStructureType('Association', language) },
-              { id: 'ONG', label: t.auth.ngo || translateStructureType('ONG', language) }
+              { id: 'ONG', label: t.auth.ngo || translateStructureType('ONG', language) },
+              { id: 'Media', label: translateStructureType('Media', language) }
             ].map((item) => (
               <button
                 key={item.id}

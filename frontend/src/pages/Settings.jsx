@@ -427,7 +427,7 @@ export default function Settings() {
                     <SelectValue placeholder={t.auth.structureType || t.auth.professionalType || 'Type de structure'} />
                   </SelectTrigger>
                   <SelectContent>
-                    {['Entreprise', 'Association', 'ONG'].map((pt) => (
+                    {['Entreprise', 'Association', 'ONG', 'Media'].map((pt) => (
                       <SelectItem key={pt} value={pt}>
                         {translateStructureType(pt, language)}
                       </SelectItem>
