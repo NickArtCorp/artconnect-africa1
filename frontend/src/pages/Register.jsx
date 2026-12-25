@@ -768,6 +768,7 @@ function PersonneMoraleForm({ onSuccess }) {
     bio: '', role: 'personne_morale',
     profile_tag: 'professional',
     professional_type: 'Entreprise',
+    organizes_events: false,
     employees_count: '',
     declared_currency: 'USD',
     turnover_bracket: '',
@@ -911,28 +912,44 @@ function PersonneMoraleForm({ onSuccess }) {
       </div>
 
       {formData.profile_tag === 'professional' && (
-        <div className="space-y-2">
-          <Label>{t.auth.structureType || t.auth.professionalType || 'Type de structure'} *</Label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-            {[
-              { id: 'Entreprise', label: t.auth.company || translateStructureType('Entreprise', language) },
-              { id: 'Association', label: t.auth.association || translateStructureType('Association', language) },
-              { id: 'ONG', label: t.auth.ngo || translateStructureType('ONG', language) },
-              { id: 'Media', label: translateStructureType('Media', language) }
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setFormData({ ...formData, professional_type: item.id })}
-                className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all ${
-                  formData.professional_type === item.id
-                    ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm'
-                    : 'border-border/60 bg-card hover:bg-muted/40 text-muted-foreground'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>{t.auth.structureType || t.auth.professionalType || 'Type de structure'} *</Label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              {[
+                { id: 'Entreprise', label: t.auth.company || translateStructureType('Entreprise', language) },
+                { id: 'Association', label: t.auth.association || translateStructureType('Association', language) },
+                { id: 'ONG', label: t.auth.ngo || translateStructureType('ONG', language) },
+                { id: 'Media', label: translateStructureType('Media', language) }
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, professional_type: item.id })}
+                  className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all ${
+                    formData.professional_type === item.id
+                      ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm'
+                      : 'border-border/60 bg-card hover:bg-muted/40 text-muted-foreground'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-3 pt-1">
+            <input
+              type="checkbox"
+              id="organizes_events"
+              name="organizes_events"
+              checked={formData.organizes_events || false}
+              onChange={(e) => setFormData({ ...formData, organizes_events: e.target.checked })}
+              className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+            />
+            <Label htmlFor="organizes_events" className="cursor-pointer text-sm font-medium">
+              {isFrench ? 'Si vous organisez des événements, cochez ici' : 'If you organize events, check here'}
+            </Label>
           </div>
         </div>
       )}
@@ -1006,52 +1023,21 @@ function PersonneMoraleForm({ onSuccess }) {
         })()}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>{t.auth.domain || (isFrench ? 'Domaine artistique' : 'Artistic Domain')}</Label>
-          <Select
-            value={formData.domain || undefined}
-            onValueChange={(value) => setFormData({ ...formData, domain: value, sector: value, profession: '' })}
-          >
-            <SelectTrigger><SelectValue placeholder={t.auth.selectDomain || (isFrench ? 'Sélectionnez un domaine' : 'Select a domain')} /></SelectTrigger>
-            <SelectContent position="popper" sideOffset={4} className="z-[100] max-h-72">
-              {orgDomainOptions.map((s) => (
-                <SelectItem key={s.name_fr || s.name} value={s.name_fr || s.name}>
-                  {translateSector(s.name_fr || s.name, orgDomainOptions, language)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-2">
-          <Label>{t.auth.profession || (isFrench ? 'Métier / Spécialité' : 'Profession / Specialty')}</Label>
-          <Select
-            value={formData.profession || undefined}
-            onValueChange={(v) => setFormData({ ...formData, profession: v })}
-            disabled={!formData.domain}
-          >
-            <SelectTrigger><SelectValue placeholder={t.auth.selectProfession || (isFrench ? 'Sélectionnez un métier' : 'Select a profession')} /></SelectTrigger>
-            <SelectContent position="popper" sideOffset={4} className="z-[100] max-h-72">
-              {orgSelectedDomainObj?.categories?.length > 0 ? (
-                orgSelectedDomainObj.categories.map((cat) => (
-                  <SelectGroup key={cat.name}>
-                    <SelectLabel className="text-primary text-xs uppercase tracking-wider">
-                      {translateCatalogCategory(cat.name_fr || cat.name, language)}
-                    </SelectLabel>
-                    {cat.metiers.map((m) => (
-                      <SelectItem key={`${cat.name}-${m}`} value={m}>{translateProfession(m, language)}</SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))
-              ) : (
-                orgAvailableMetiers.map((m) => (
-                  <SelectItem key={m} value={m}>{translateProfession(m, language)}</SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="space-y-2">
+        <Label>{t.auth.domain || (isFrench ? 'Domaine artistique' : 'Artistic Domain')}</Label>
+        <Select
+          value={formData.domain || undefined}
+          onValueChange={(value) => setFormData({ ...formData, domain: value, sector: value, profession: '' })}
+        >
+          <SelectTrigger><SelectValue placeholder={t.auth.selectDomain || (isFrench ? 'Sélectionnez un domaine' : 'Select a domain')} /></SelectTrigger>
+          <SelectContent position="popper" sideOffset={4} className="z-[100] max-h-72">
+            {orgDomainOptions.map((s) => (
+              <SelectItem key={s.name_fr || s.name} value={s.name_fr || s.name}>
+                {translateSector(s.name_fr || s.name, orgDomainOptions, language)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="space-y-2">
