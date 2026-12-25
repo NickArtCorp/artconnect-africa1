@@ -149,12 +149,7 @@ export default function Settings() {
       toast.error(t.common?.isFrench ? "L'adresse est obligatoire." : "Address is required.");
       return;
     }
-    const isOrg = user.role === 'partenaire' || user.role === 'personne_morale' || (user.role === 'visitor' && user.visitor_type === 'organisation');
-    if (isOrg && !formData.bio?.trim()) {
-      toast.error(t.common?.isFrench ? "La présentation de l'organisation est obligatoire." : "Organization presentation is required.");
-      return;
-    }
-    if (countWords(formData.bio) > MAX_WORDS_LIMIT) {
+    if (formData.bio && countWords(formData.bio) > MAX_WORDS_LIMIT) {
       toast.error(t.common?.isFrench ? "La présentation ne peut pas dépasser 200 mots." : "Presentation cannot exceed 200 words.");
       return;
     }

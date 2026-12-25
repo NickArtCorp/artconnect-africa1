@@ -1,8 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { countryLabel, subregionLabel } from '@/lib/geoLabels';
 import { useAuthStore, useMessagesStore, useLanguageStore, usePortfolioStore, useReferenceStore, useSubscriptionStore, useNotificationStore } from '@/store';
 import { SubscriptionStatusBanner, StorageQuotaPanel, PreUploadCheckBanner } from '@/components/StorageQuotaPanel';
+import { GamificationRoadmapCard } from '@/components/GamificationGate';
+import { isSectionLockedForUser } from '@/lib/gamification';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,19 +13,20 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MessageCircle, Users, Settings, ArrowRight, Loader2, Upload, Plus, FileText, Image, Video, Trash2, MapPin, Globe, Lock } from 'lucide-react';
+import { MessageCircle, Users, Settings, ArrowRight, Loader2, Upload, Plus, FileText, Image, Video, Trash2, MapPin, Globe, Lock, Camera, Check, CheckCircle2, FileEdit } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { getMediaUrl, translateSector, translateDomain, translateProfession, countWords, MAX_WORDS_LIMIT, formatCompressionSummary, formatBytes } from '@/lib/utils';
 
 export default function Dashboard() {
-  const { user, token, fetchUser } = useAuthStore();
+  const { user, token, fetchUser, updateProfile, uploadAvatar } = useAuthStore();
   const { conversations, fetchConversations, isLoading } = useMessagesStore();
   const { uploadFile, deleteItem, isUploading } = usePortfolioStore();
   const { subscription, storage, fetchMySubscription } = useSubscriptionStore();
   const { t, language } = useLanguageStore();
   const { sectors, domains } = useReferenceStore();
   const navigate = useNavigate();
+  const location = useLocation();
 
 
   const { fetchNotifications } = useNotificationStore();
@@ -38,6 +41,13 @@ export default function Dashboard() {
   const [uploadPrivate, setUploadPrivate] = useState(false);
   const [pendingFile, setPendingFile] = useState(null);
   const fileInputRef = useRef(null);
+  const avatarInputRef = useRef(null);
+  const presentationRef = useRef(null);
+  const galleryRef = useRef(null);
+  const bioTextareaRef = useRef(null);
+  const [bioDraft, setBioDraft] = useState('');
+  const [savingBio, setSavingBio] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -45,10 +55,24 @@ export default function Dashboard() {
       return;
     }
     if (!user) return;
+    setBioDraft(user.bio || '');
     fetchConversations();
     fetchMySubscription();
     fetchNotifications();
   }, [token, user, navigate, fetchConversations, fetchMySubscription, fetchNotifications]);
+
+  useEffect(() => {
+    if (!user) return;
+    const hash = location.hash;
+    if (hash === '#presentation' && presentationRef.current) {
+      presentationRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => bioTextareaRef.current?.focus(), 350);
+    } else if (hash === '#gallery' && galleryRef.current) {
+      galleryRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (hash === '#avatar') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [location.hash, user]);
 
   if (!user) return null;
 
@@ -180,6 +204,93 @@ export default function Dashboard() {
     }
   };
 
+  const handleSaveBio = async (e) => {
+    e.preventDefault();
+    const cleaned = bioDraft.trim();
+    if (cleaned.length < 15) {
+      toast.error(
+        isFrench
+          ? 'Votre présentation doit contenir au moins 15 caractères pour être validée.'
+          : 'Your presentation must contain at least 15 characters.'
+      );
+      return;
+    }
+    if (countWords(cleaned) > MAX_WORDS_LIMIT) {
+      toast.error(
+        isFrench
+          ? `La présentation ne peut pas dépasser ${MAX_WORDS_LIMIT} mots.`
+          : `Presentation cannot exceed ${MAX_WORDS_LIMIT} words.`
+      );
+      return;
+    }
+    setSavingBio(true);
+    const result = await updateProfile({ bio: cleaned });
+    setSavingBio(false);
+    if (result.success) {
+      toast.success(isFrench ? 'Présentation enregistrée !' : 'Presentation saved!');
+      fetchUser();
+    } else {
+      toast.error(result.error || (isFrench ? 'Erreur lors de la sauvegarde.' : 'Failed to save presentation.'));
+    }
+  };
+
+  const handleQuickAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
+    const validExts = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.avif'];
+    const lowerName = (file.name || '').toLowerCase();
+    const mime = (file.type || '').toLowerCase().split(';')[0].trim();
+
+    if (!validExts.some(ext => lowerName.endsWith(ext)) || (mime && mime !== 'application/octet-stream' && !validTypes.includes(mime))) {
+      toast.error(t.settings?.invalidFileType || 'Format image invalide.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > maxImageBytes) {
+      toast.error(
+        isFrench
+          ? `Image trop volumineuse (${formatBytes(file.size, true)}). Limite : ${formatBytes(maxImageBytes, true)}.`
+          : `Image too large (${formatBytes(file.size, false)}). Limit: ${formatBytes(maxImageBytes, false)}.`
+      );
+      e.target.value = '';
+      return;
+    }
+
+    setUploadingAvatar(true);
+    const result = await uploadAvatar(file);
+    setUploadingAvatar(false);
+    e.target.value = '';
+
+    if (result.success) {
+      toast.success(t.settings?.photoUpdated || (isFrench ? 'Photo de profil mise à jour !' : 'Profile photo updated!'));
+      fetchUser();
+    } else {
+      toast.error(result.error || t.settings?.uploadFailed || 'Upload failed');
+    }
+  };
+
+  const handleFocusGamificationAction = (actionId) => {
+    if (actionId === 'write_bio' && presentationRef.current) {
+      presentationRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => bioTextareaRef.current?.focus(), 350);
+    } else if (actionId === 'upload_avatar') {
+      avatarInputRef.current?.click();
+    } else if (actionId === 'add_portfolio_item') {
+      if (galleryRef.current) {
+        galleryRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      if (canUploadMedia) {
+        setTimeout(() => setUploadDialogOpen(true), 250);
+      }
+    }
+  };
+
+  const bioWordCount = countWords(bioDraft);
+  const isBioValidForMission = (user.bio || '').trim().length >= 15;
+  const messagesLocked = isSectionLockedForUser(user, 'messages');
+
   return (
     <div className="min-h-screen pt-24 pb-16 px-4 md:px-8">
       <div className="max-w-6xl mx-auto">
@@ -206,12 +317,33 @@ export default function Dashboard() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="lg:col-span-1"
           >
-            <div className="bg-card rounded-2xl border border-border/50 p-6" data-testid="profile-card">
+            <div id="avatar" className="bg-card rounded-2xl border border-border/50 p-6" data-testid="profile-card">
               <div className="text-center mb-6">
-                <Avatar className="w-24 h-24 mx-auto mb-4">
-                  <AvatarImage src={avatarUrl} alt={fullName} />
-                  <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
-                </Avatar>
+                <div className="relative inline-block mb-4">
+                  <Avatar className="w-24 h-24 mx-auto">
+                    <AvatarImage src={avatarUrl} alt={fullName} />
+                    <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
+                  </Avatar>
+                  <input
+                    type="file"
+                    ref={avatarInputRef}
+                    onChange={handleQuickAvatarUpload}
+                    accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,image/avif,.jpg,.jpeg,.png,.gif,.webp,.avif"
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                    title={isFrench ? 'Changer la photo de profil' : 'Change profile photo'}
+                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full shadow-md border border-border"
+                    data-testid="dashboard-avatar-upload"
+                  >
+                    {uploadingAvatar ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                  </Button>
+                </div>
                 <h2 className="font-bold text-xl">{fullName}</h2>
                 <div className="flex flex-wrap justify-center gap-2 mt-2">
                   {(user.sector || user.domain) && (
@@ -275,6 +407,85 @@ export default function Dashboard() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="lg:col-span-2 space-y-6"
           >
+            {/* Gamification Progress & Next Actions */}
+            <GamificationRoadmapCard onFocusAction={handleFocusGamificationAction} />
+
+            {/* Ma Présentation (moved from registration into user's individual space) */}
+            <div
+              id="presentation"
+              ref={presentationRef}
+              className="bg-card rounded-2xl border border-border/50 p-6"
+              data-testid="dashboard-presentation-card"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <FileEdit className="w-5 h-5 text-primary" />
+                  <div>
+                    <h3 className="font-bold text-lg">
+                      {user.role === 'personne_morale' || user.role === 'partenaire'
+                        ? (t.auth.presentationOrg || 'Présentation de votre structure')
+                        : (user.profile_tag === 'artist' ? (t.auth.biographyArtist || 'Votre biographie / Présentation') : (t.auth.presentationIndividual || 'Votre présentation'))}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {isFrench
+                        ? 'Rédigez votre présentation visible sur votre profil public (200 mots maximum).'
+                        : 'Write your presentation shown on your public profile (200 words maximum).'}
+                    </p>
+                  </div>
+                </div>
+                <Badge
+                  variant={isBioValidForMission ? 'secondary' : 'outline'}
+                  className={isBioValidForMission
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-0 gap-1'
+                    : 'border-amber-500/40 text-amber-600 dark:text-amber-400'}
+                >
+                  {isBioValidForMission && <CheckCircle2 className="w-3.5 h-3.5" />}
+                  {isBioValidForMission
+                    ? (isFrench ? 'Complétée' : 'Completed')
+                    : (isFrench ? 'Requise' : 'Required')}
+                </Badge>
+              </div>
+
+              <form onSubmit={handleSaveBio} className="space-y-3">
+                <div className="flex justify-end">
+                  <span className={`text-xs font-medium ${bioWordCount > MAX_WORDS_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {bioWordCount} / {MAX_WORDS_LIMIT} {t.auth.words || 'mots'}
+                  </span>
+                </div>
+                <Textarea
+                  ref={bioTextareaRef}
+                  value={bioDraft}
+                  onChange={(e) => setBioDraft(e.target.value)}
+                  rows={4}
+                  placeholder={
+                    user.role === 'personne_morale' || user.role === 'partenaire'
+                      ? (t.auth.missionPlaceholder || 'Présentez votre structure, ses missions et ses activités...')
+                      : (t.auth.bioPlaceholder || 'Présentez votre parcours, votre univers artistique et vos réalisations...')
+                  }
+                  data-testid="dashboard-presentation-input"
+                />
+                {bioWordCount > MAX_WORDS_LIMIT && (
+                  <p className="text-xs text-destructive font-medium">
+                    {isFrench
+                      ? `La présentation ne peut pas dépasser ${MAX_WORDS_LIMIT} mots.`
+                      : `Presentation cannot exceed ${MAX_WORDS_LIMIT} words.`}
+                  </p>
+                )}
+                <div className="flex items-center justify-end gap-3">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="rounded-full px-6 gap-1.5"
+                    disabled={savingBio || bioWordCount > MAX_WORDS_LIMIT || bioDraft.trim() === (user.bio || '').trim()}
+                    data-testid="dashboard-presentation-save"
+                  >
+                    {savingBio ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    {isFrench ? 'Enregistrer la présentation' : 'Save presentation'}
+                  </Button>
+                </div>
+              </form>
+            </div>
+
             {/* Individual Subscription Status */}
             {isIndividual && activeSubscription && (
               <SubscriptionStatusBanner subscription={activeSubscription} showManageLink />
@@ -286,11 +497,16 @@ export default function Dashboard() {
                 <div className="stat-card bg-card rounded-2xl border border-border/50 p-6 hover:border-primary/50 transition-colors" data-testid="messages-stat-card">
                   <div className="flex items-center justify-between mb-4">
                     <MessageCircle className="w-8 h-8 text-primary" />
-                    {unreadCount > 0 && (
+                    {messagesLocked ? (
+                      <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 gap-1 text-[10px]">
+                        <Lock className="w-3 h-3" />
+                        {isFrench ? 'Verrouillé' : 'Locked'}
+                      </Badge>
+                    ) : unreadCount > 0 ? (
                       <Badge className="bg-primary text-primary-foreground">
                         {unreadCount} {t.dashboard.new}
                       </Badge>
-                    )}
+                    ) : null}
                   </div>
                   <p className="text-3xl font-bold">{conversations.length}</p>
                   <p className="text-sm text-muted-foreground">{t.dashboard.conversations}</p>
@@ -314,7 +530,7 @@ export default function Dashboard() {
             )}
 
             {/* Gallery / Portfolio Management */}
-            <div className="bg-card rounded-2xl border border-border/50 p-6">
+            <div id="gallery" ref={galleryRef} className="bg-card rounded-2xl border border-border/50 p-6">
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <h3 className="font-bold text-lg">{t.profile.galleryManagement || t.profile.gallery || 'Galerie & Créations'}</h3>

@@ -5,12 +5,13 @@ import {
   Moon, Sun, MessageCircle, User, LogOut, Menu, X, 
   BarChart3, Briefcase, Newspaper, Shield, 
   CheckCircle, ChevronDown, Settings, Globe, Users,
-  PlusCircle, LayoutDashboard, HardDrive, Bell
+  PlusCircle, LayoutDashboard, HardDrive, Bell, Lock
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { LanguageSelector } from './LanguageSelector';
 import { Logo } from './Logo';
 import { translateUserRole } from '@/lib/utils';
+import { isSectionLockedForUser } from '@/lib/gamification';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +55,11 @@ export function Navbar() {
   const canSeeSocialFeatures = isLoggedIn && (isPersonnePhysique || isPersonneMorale || isAdmin);
   const canSeeMessages = isLoggedIn && (isPersonnePhysique || isPersonneMorale || isAdmin || isVisitor);
 
+  const projectsLocked = isLoggedIn && isSectionLockedForUser(user, 'projects');
+  const feedLocked = isLoggedIn && isSectionLockedForUser(user, 'feed');
+  const messagesLocked = isLoggedIn && isSectionLockedForUser(user, 'messages');
+  const statsLocked = isLoggedIn && isSectionLockedForUser(user, 'statistics');
+
   return (
     <nav className="border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
@@ -78,9 +84,10 @@ export function Navbar() {
               </Link>
               <Link
                 to={isEn ? '/en/events' : '/projects'}
-                className="px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 text-muted-foreground hover:text-primary hover:bg-primary/5 rounded-full transition-all"
+                className="px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 text-muted-foreground hover:text-primary hover:bg-primary/5 rounded-full transition-all inline-flex items-center gap-1.5"
               >
-                {t.nav.projects}
+                <span>{t.nav.projects}</span>
+                {projectsLocked && <Lock className="w-3.5 h-3.5 text-amber-500" />}
               </Link>
               <Link
                 to={isEn ? '/en/guides' : '/actualites'}
@@ -104,24 +111,33 @@ export function Navbar() {
                     {canSeeSocialFeatures && (
                       <>
                         <DropdownMenuItem asChild>
-                          <Link to="/feed" className="flex items-center gap-2 py-2 cursor-pointer">
-                            <Users className="w-4 h-4 text-primary" />
-                            <span>{t.nav.feed}</span>
+                          <Link to="/feed" className="flex items-center justify-between gap-2 py-2 cursor-pointer">
+                            <span className="flex items-center gap-2">
+                              <Users className="w-4 h-4 text-primary" />
+                              <span>{t.nav.feed}</span>
+                            </span>
+                            {feedLocked && <Lock className="w-3.5 h-3.5 text-amber-500" />}
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link to="/projects" className="flex items-center gap-2 py-2 cursor-pointer">
-                            <Briefcase className="w-4 h-4 text-primary" />
-                            <span>{t.nav.projects}</span>
+                          <Link to="/projects" className="flex items-center justify-between gap-2 py-2 cursor-pointer">
+                            <span className="flex items-center gap-2">
+                              <Briefcase className="w-4 h-4 text-primary" />
+                              <span>{t.nav.projects}</span>
+                            </span>
+                            {projectsLocked && <Lock className="w-3.5 h-3.5 text-amber-500" />}
                           </Link>
                         </DropdownMenuItem>
                       </>
                     )}
                     {canSeeMessages && (
                       <DropdownMenuItem asChild>
-                        <Link to="/messages" className="flex items-center gap-2 py-2 cursor-pointer">
-                          <MessageCircle className="w-4 h-4 text-primary" />
-                          <span>{t.nav.messages}</span>
+                        <Link to="/messages" className="flex items-center justify-between gap-2 py-2 cursor-pointer">
+                          <span className="flex items-center gap-2">
+                            <MessageCircle className="w-4 h-4 text-primary" />
+                            <span>{t.nav.messages}</span>
+                          </span>
+                          {messagesLocked && <Lock className="w-3.5 h-3.5 text-amber-500" />}
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -311,9 +327,12 @@ export function Navbar() {
                   )}
                   {canSeeStats && (
                     <DropdownMenuItem asChild>
-                      <Link to="/statistics" className="flex items-center gap-3 py-2.5 cursor-pointer">
-                        <BarChart3 className="w-4 h-4 text-primary" />
-                        <span>{t.nav.statistics}</span>
+                      <Link to="/statistics" className="flex items-center justify-between gap-3 py-2.5 cursor-pointer">
+                        <span className="flex items-center gap-3">
+                          <BarChart3 className="w-4 h-4 text-primary" />
+                          <span>{t.nav.statistics}</span>
+                        </span>
+                        {statsLocked && <Lock className="w-3.5 h-3.5 text-amber-500" />}
                       </Link>
                     </DropdownMenuItem>
                   )}
@@ -383,9 +402,12 @@ export function Navbar() {
                   <Globe className="w-5 h-5 text-primary" />
                   <span className="text-xs font-bold">{t.nav.discover}</span>
                 </Link>
-                <Link to={isEn ? '/en/events' : '/projects'} className="flex flex-col items-center justify-center p-4 rounded-2xl bg-secondary/30 hover:bg-primary/10 transition-colors gap-2" onClick={() => setMobileMenuOpen(false)}>
+                <Link to={isEn ? '/en/events' : '/projects'} className="flex flex-col items-center justify-center p-4 rounded-2xl bg-secondary/30 hover:bg-primary/10 transition-colors gap-2 relative" onClick={() => setMobileMenuOpen(false)}>
                   <Briefcase className="w-5 h-5 text-primary" />
-                  <span className="text-xs font-bold">{t.nav.projects}</span>
+                  <span className="text-xs font-bold flex items-center gap-1">
+                    {t.nav.projects}
+                    {projectsLocked && <Lock className="w-3 h-3 text-amber-500" />}
+                  </span>
                 </Link>
                 <Link to={isEn ? '/en/guides' : '/actualites'} className="col-span-2 flex items-center justify-center p-3.5 rounded-2xl bg-secondary/30 hover:bg-primary/10 transition-colors gap-2" onClick={() => setMobileMenuOpen(false)}>
                   <Newspaper className="w-5 h-5 text-primary" />
@@ -400,18 +422,27 @@ export function Navbar() {
                     <>
                       <Link to="/feed" className="flex flex-col items-center p-3 rounded-xl bg-card border border-border/50 gap-1.5" onClick={() => setMobileMenuOpen(false)}>
                         <Users className="w-5 h-5 text-primary" />
-                        <span className="text-[10px] font-bold uppercase tracking-tighter">{t.nav.mobileFeed}</span>
+                        <span className="text-[10px] font-bold uppercase tracking-tighter flex items-center gap-1">
+                          {t.nav.mobileFeed}
+                          {feedLocked && <Lock className="w-2.5 h-2.5 text-amber-500" />}
+                        </span>
                       </Link>
                       <Link to="/projects" className="flex flex-col items-center p-3 rounded-xl bg-card border border-border/50 gap-1.5" onClick={() => setMobileMenuOpen(false)}>
                         <Briefcase className="w-5 h-5 text-primary" />
-                        <span className="text-[10px] font-bold uppercase tracking-tighter">{t.nav.mobileProjects}</span>
+                        <span className="text-[10px] font-bold uppercase tracking-tighter flex items-center gap-1">
+                          {t.nav.mobileProjects}
+                          {projectsLocked && <Lock className="w-2.5 h-2.5 text-amber-500" />}
+                        </span>
                       </Link>
                     </>
                   )}
                   {canSeeMessages && (
                     <Link to="/messages" className="flex flex-col items-center p-3 rounded-xl bg-card border border-border/50 gap-1.5" onClick={() => setMobileMenuOpen(false)}>
                       <MessageCircle className="w-5 h-5 text-primary" />
-                      <span className="text-[10px] font-bold uppercase tracking-tighter">{t.nav.mobileMessages}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-tighter flex items-center gap-1">
+                        {t.nav.mobileMessages}
+                        {messagesLocked && <Lock className="w-2.5 h-2.5 text-amber-500" />}
+                      </span>
                     </Link>
                   )}
                   {(isPersonnePhysique || user?.role === 'artist') && (

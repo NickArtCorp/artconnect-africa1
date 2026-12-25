@@ -4,6 +4,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { useAuthStore, useThemeStore, useReferenceStore, useInstitutionStore, useLanguageStore } from "@/store";
 import { Navbar } from "@/components/Navbar";
 import { AppLoader } from "@/components/AppLoader";
+import { GamificationLockedScreen } from "@/components/GamificationGate";
+import { isSectionLockedForUser } from "@/lib/gamification";
 import { Toaster, toast } from "sonner";
 
 // Pages
@@ -156,6 +158,18 @@ function ApprovalRoute({ children }) {
   return children;
 }
 
+function GamificationRoute({ sectionKey, sectionLabelFr, sectionLabelEn, children }) {
+  const { user, token } = useAuthStore();
+  const { language, t } = useLanguageStore();
+
+  if (token && user === null) return <RouteLoadingSpinner />;
+  if (token && user && isSectionLockedForUser(user, sectionKey)) {
+    const isFrench = language === 'fr' || t?.common?.isFrench;
+    return <GamificationLockedScreen sectionName={isFrench ? sectionLabelFr : sectionLabelEn} />;
+  }
+  return children;
+}
+
 function SeoUrlSync() {
   const { pathname } = useLocation();
   const { setLanguage } = useLanguageStore();
@@ -237,10 +251,22 @@ function App() {
             <Route path="/fr/artistes/:id" element={<ArtistProfile />} />
             <Route path="/en/artists/:id" element={<ArtistProfile />} />
 
-            {/* Public Projects & Cultural Events (No Auth Wall) */}
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/fr/evenements" element={<Projects />} />
-            <Route path="/en/events" element={<Projects />} />
+            {/* Public Projects & Cultural Events (Gated for incomplete authenticated members) */}
+            <Route path="/projects" element={
+              <GamificationRoute sectionKey="projects" sectionLabelFr="Projets & Événements" sectionLabelEn="Projects & Events">
+                <Projects />
+              </GamificationRoute>
+            } />
+            <Route path="/fr/evenements" element={
+              <GamificationRoute sectionKey="projects" sectionLabelFr="Projets & Événements" sectionLabelEn="Projects & Events">
+                <Projects />
+              </GamificationRoute>
+            } />
+            <Route path="/en/events" element={
+              <GamificationRoute sectionKey="projects" sectionLabelFr="Projets & Événements" sectionLabelEn="Projects & Events">
+                <Projects />
+              </GamificationRoute>
+            } />
             <Route path="/fr/evenements/:slug" element={<EventDetail />} />
             <Route path="/en/events/:slug" element={<EventDetail />} />
 
@@ -258,23 +284,29 @@ function App() {
             <Route path="/visitor/:id" element={<VisitorProfile />} />
             <Route path="/statistics" element={
               <ApprovalRoute>
-                <InstitutionStatsRoute>
-                  <Statistics />
-                </InstitutionStatsRoute>
+                <GamificationRoute sectionKey="statistics" sectionLabelFr="Statistiques" sectionLabelEn="Statistics">
+                  <InstitutionStatsRoute>
+                    <Statistics />
+                  </InstitutionStatsRoute>
+                </GamificationRoute>
               </ApprovalRoute>
             } />
             <Route path="/statistics/geographic/:region" element={
               <ApprovalRoute>
-                <InstitutionStatsRoute>
-                  <Statistics />
-                </InstitutionStatsRoute>
+                <GamificationRoute sectionKey="statistics" sectionLabelFr="Statistiques" sectionLabelEn="Statistics">
+                  <InstitutionStatsRoute>
+                    <Statistics />
+                  </InstitutionStatsRoute>
+                </GamificationRoute>
               </ApprovalRoute>
             } />
             <Route path="/statistics/geographic/:region/:country" element={
               <ApprovalRoute>
-                <InstitutionStatsRoute>
-                  <Statistics />
-                </InstitutionStatsRoute>
+                <GamificationRoute sectionKey="statistics" sectionLabelFr="Statistiques" sectionLabelEn="Statistics">
+                  <InstitutionStatsRoute>
+                    <Statistics />
+                  </InstitutionStatsRoute>
+                </GamificationRoute>
               </ApprovalRoute>
             } />
             <Route path="/checkout" element={
@@ -287,7 +319,13 @@ function App() {
               <ApprovalRoute><ProtectedRoute><Subscription /></ProtectedRoute></ApprovalRoute>
             } />
             <Route path="/feed" element={
-              <ApprovalRoute><VisitorRestrictedRoute><Feed /></VisitorRestrictedRoute></ApprovalRoute>
+              <ApprovalRoute>
+                <VisitorRestrictedRoute>
+                  <GamificationRoute sectionKey="feed" sectionLabelFr="Fil Communauté" sectionLabelEn="Community Feed">
+                    <Feed />
+                  </GamificationRoute>
+                </VisitorRestrictedRoute>
+              </ApprovalRoute>
             } />
             <Route path="/dashboard" element={
               <ApprovalRoute>
@@ -297,10 +335,22 @@ function App() {
               </ApprovalRoute>
             } />
             <Route path="/messages" element={
-              <ApprovalRoute><ProtectedRoute><Messages /></ProtectedRoute></ApprovalRoute>
+              <ApprovalRoute>
+                <ProtectedRoute>
+                  <GamificationRoute sectionKey="messages" sectionLabelFr="Messagerie" sectionLabelEn="Messages">
+                    <Messages />
+                  </GamificationRoute>
+                </ProtectedRoute>
+              </ApprovalRoute>
             } />
             <Route path="/messages/:id" element={
-              <ApprovalRoute><ProtectedRoute><Messages /></ProtectedRoute></ApprovalRoute>
+              <ApprovalRoute>
+                <ProtectedRoute>
+                  <GamificationRoute sectionKey="messages" sectionLabelFr="Messagerie" sectionLabelEn="Messages">
+                    <Messages />
+                  </GamificationRoute>
+                </ProtectedRoute>
+              </ApprovalRoute>
             } />
             <Route path="/settings" element={
               <ApprovalRoute><ProtectedRoute><Settings /></ProtectedRoute></ApprovalRoute>

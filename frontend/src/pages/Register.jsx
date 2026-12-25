@@ -165,9 +165,6 @@ function PersonnePhysiqueForm({ onSuccess }) {
       toast.error(isFrench ? 'Le mot de passe doit contenir au moins 8 caractères.' : 'Password must be at least 8 characters.');
       return;
     }
-    if (countWords(formData.bio) > wordLimit) {
-      return;
-    }
 
     let finalDomains = formData.profile_tag === 'artist' ? [formData.domain].filter(Boolean) : (formData.domains || []);
     let finalProfessions = formData.profile_tag === 'artist' ? [formData.profession].filter(Boolean) : (formData.professions || []);
@@ -224,8 +221,6 @@ function PersonnePhysiqueForm({ onSuccess }) {
     if (result.success) onSuccess('personne_physique');
     else toast.error(result.error || "L'inscription n'a pas pu être finalisée.");
   };
-
-  const currentWordCount = countWords(formData.bio);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 bg-card p-8 rounded-2xl border border-border/50">
@@ -681,25 +676,6 @@ function PersonnePhysiqueForm({ onSuccess }) {
         })()}
       </div>
 
-      <div className="space-y-2">
-        <div className="flex justify-between items-center">
-          <Label>{formData.profile_tag === 'artist' ? t.auth.biographyArtist : t.auth.presentationIndividual}</Label>
-          <span className={`text-xs font-medium ${currentWordCount > wordLimit ? 'text-destructive' : 'text-muted-foreground'}`}>
-            {currentWordCount} / {wordLimit} {t.auth.words || 'mots'}
-          </span>
-        </div>
-        <Textarea 
-          name="bio" 
-          value={formData.bio} 
-          onChange={handleChange} 
-          rows={5}
-          placeholder={formData.profile_tag === 'artist' ? t.auth.bioPlaceholder : (t.auth.presentationIndividual + '...')} 
-        />
-        {currentWordCount > wordLimit && (
-          <p className="text-xs text-destructive mt-1 font-medium">La présentation ne peut pas dépasser {wordLimit} mots.</p>
-        )}
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>{t.auth.phone} *</Label>
@@ -806,13 +782,9 @@ function PersonneMoraleForm({ onSuccess }) {
     }));
   };
 
-  const getWordCount = (text) => {
-    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.phone?.trim() || !formData.address?.trim() || !formData.bio?.trim()) {
+    if (!formData.phone?.trim() || !formData.address?.trim()) {
       return;
     }
     if (!formData.turnover_bracket) {
@@ -826,9 +798,6 @@ function PersonneMoraleForm({ onSuccess }) {
     if (!formData.password || formData.password.length < 8) {
       toast.error(isFrench ? 'Le mot de passe doit contenir au moins 8 caractères.' : 'Password must be at least 8 characters.');
       return;
-    }
-    if (getWordCount(formData.bio) > wordLimit) {
-      return; // Should be blocked by UI but just in case
     }
     let safeWebsite = '';
     if (formData.website?.trim()) {
@@ -862,8 +831,6 @@ function PersonneMoraleForm({ onSuccess }) {
     else toast.error(result.error || "L'inscription n'a pas pu être finalisée.");
   };
 
-  const currentWordCount = getWordCount(formData.bio);
-
   return (
     <form onSubmit={handleSubmit} className="space-y-5 bg-card p-8 rounded-2xl border border-border/50">
       {error && <div className="p-4 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
@@ -896,63 +863,46 @@ function PersonneMoraleForm({ onSuccess }) {
           placeholder="e.g., 50" min="1" />
       </div>
 
-      <div className="space-y-2">
-        <Label>{t.auth.profileTag} *</Label>
-        <Select 
-          value={formData.profile_tag} 
-          onValueChange={(value) => setFormData({ ...formData, profile_tag: value })}
-          required
-        >
-          <SelectTrigger><SelectValue placeholder={t.auth.profileTag} /></SelectTrigger>
-          <SelectContent position="popper" sideOffset={4} className="z-[100]">
-            <SelectItem value="professional">{t.auth.professionalTag}</SelectItem>
-            <SelectItem value="media">{t.auth.mediaTag}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {formData.profile_tag === 'professional' && (
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>{t.auth.structureType || t.auth.professionalType || 'Type de structure'} *</Label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-              {[
-                { id: 'Entreprise', label: t.auth.company || translateStructureType('Entreprise', language) },
-                { id: 'Association', label: t.auth.association || translateStructureType('Association', language) },
-                { id: 'ONG', label: t.auth.ngo || translateStructureType('ONG', language) },
-                { id: 'Media', label: translateStructureType('Media', language) }
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, professional_type: item.id })}
-                  className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all ${
-                    formData.professional_type === item.id
-                      ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm'
-                      : 'border-border/60 bg-card hover:bg-muted/40 text-muted-foreground'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-3 pt-1">
-            <input
-              type="checkbox"
-              id="organizes_events"
-              name="organizes_events"
-              checked={formData.organizes_events || false}
-              onChange={(e) => setFormData({ ...formData, organizes_events: e.target.checked })}
-              className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-            />
-            <Label htmlFor="organizes_events" className="cursor-pointer text-sm font-medium">
-              {isFrench ? 'Si vous organisez des événements, cochez ici' : 'If you organize events, check here'}
-            </Label>
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label>{t.auth.structureType || t.auth.professionalType || 'Type de structure'} *</Label>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+            {[
+              { id: 'Entreprise', label: t.auth.company || translateStructureType('Entreprise', language) },
+              { id: 'Association', label: t.auth.association || translateStructureType('Association', language) },
+              { id: 'ONG', label: t.auth.ngo || translateStructureType('ONG', language) },
+              { id: 'Media', label: translateStructureType('Media', language) }
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setFormData({ ...formData, professional_type: item.id })}
+                className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition-all ${
+                  formData.professional_type === item.id
+                    ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary/20 shadow-sm'
+                    : 'border-border/60 bg-card hover:bg-muted/40 text-muted-foreground'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
-      )}
+
+        <div className="flex items-center space-x-3 pt-1">
+          <input
+            type="checkbox"
+            id="organizes_events"
+            name="organizes_events"
+            checked={formData.organizes_events || false}
+            onChange={(e) => setFormData({ ...formData, organizes_events: e.target.checked })}
+            className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
+          />
+          <Label htmlFor="organizes_events" className="cursor-pointer text-sm font-medium">
+            {isFrench ? 'Si vous organisez des événements, cochez ici' : 'If you organize events, check here'}
+          </Label>
+        </div>
+      </div>
 
       <div className="p-4 rounded-xl border border-border/60 bg-secondary/20 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1024,7 +974,7 @@ function PersonneMoraleForm({ onSuccess }) {
       </div>
 
       <div className="space-y-2">
-        <Label>{t.auth.domain || (isFrench ? 'Domaine artistique' : 'Artistic Domain')}</Label>
+        <Label>{t.statistics?.domain || (isFrench ? 'Domaine' : 'Domain')}</Label>
         <Select
           value={formData.domain || undefined}
           onValueChange={(value) => setFormData({ ...formData, domain: value, sector: value, profession: '' })}
@@ -1095,20 +1045,6 @@ function PersonneMoraleForm({ onSuccess }) {
         </div>
       )}
 
-      <div className="space-y-2">
-        <div className="flex justify-between items-center">
-          <Label>{t.auth.presentationOrg} *</Label>
-          <span className={`text-xs font-medium ${currentWordCount > wordLimit ? 'text-destructive' : 'text-muted-foreground'}`}>
-            {currentWordCount} / {wordLimit} {t.auth.words || 'mots'}
-          </span>
-        </div>
-        <Textarea name="bio" value={formData.bio} onChange={handleChange} rows={4}
-          placeholder={t.auth.missionPlaceholder} required />
-        {currentWordCount > wordLimit && (
-          <p className="text-xs text-destructive">La présentation ne peut pas dépasser {wordLimit} mots.</p>
-        )}
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>{t.auth.phone} *</Label>
@@ -1139,7 +1075,7 @@ function PersonneMoraleForm({ onSuccess }) {
         />
       </div>
 
-      <Button type="submit" className="w-full rounded-full" disabled={isLoading || !formData.bio?.trim() || currentWordCount > wordLimit}>
+      <Button type="submit" className="w-full rounded-full" disabled={isLoading}>
         {isLoading
           ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t.auth.creating}</>
           : t.auth.createInstitution}
@@ -1163,13 +1099,7 @@ function VisitorForm({ onSuccess }) {
     phone: '', address: '', website: ''
   });
 
-  const wordLimit = MAX_WORDS_LIMIT;
-
   useEffect(() => { fetchReferenceData(); }, [fetchReferenceData]);
-
-  const getWordCount = (text) => {
-    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
-  };
 
   const handleChange = (e) => {
     const value = e.target.name === 'email' 
@@ -1200,9 +1130,6 @@ function VisitorForm({ onSuccess }) {
       toast.error(t.common?.isFrench ? 'Le mot de passe doit contenir au moins 8 caractères.' : 'Password must be at least 8 characters.');
       return;
     }
-    if (formData.visitor_type === 'organisation' && (!formData.bio?.trim() || getWordCount(formData.bio) > wordLimit)) {
-      return;
-    }
     let safeWebsite = '';
     if (formData.website?.trim()) {
       const validated = sanitizeSafeExternalUrl(formData.website.trim());
@@ -1226,8 +1153,6 @@ function VisitorForm({ onSuccess }) {
     if (result.success) onSuccess('visitor');
     else toast.error(result.error || "L'inscription n'a pas pu être finalisée.");
   };
-
-  const currentWordCount = getWordCount(formData.bio);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 bg-card p-8 rounded-2xl border border-border/50">
@@ -1268,26 +1193,10 @@ function VisitorForm({ onSuccess }) {
       )}
 
       {formData.visitor_type === 'organisation' && (
-        <>
-          <div className="space-y-2">
-            <Label>{t.auth.organisationName} *</Label>
-            <Input name="organization_name" value={formData.organization_name} onChange={handleChange} required />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <Label>{t.auth.presentationOrg} *</Label>
-              <span className={`text-xs font-medium ${currentWordCount > wordLimit ? 'text-destructive' : 'text-muted-foreground'}`}>
-                {currentWordCount} / {wordLimit} {t.auth.words || 'mots'}
-              </span>
-            </div>
-            <Textarea name="bio" value={formData.bio} onChange={handleChange} rows={4}
-              placeholder={t.auth.missionPlaceholder} required />
-            {currentWordCount > wordLimit && (
-              <p className="text-xs text-destructive">La présentation ne peut pas dépasser {wordLimit} mots.</p>
-            )}
-          </div>
-        </>
+        <div className="space-y-2">
+          <Label>{t.auth.organisationName} *</Label>
+          <Input name="organization_name" value={formData.organization_name} onChange={handleChange} required />
+        </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1379,7 +1288,7 @@ function VisitorForm({ onSuccess }) {
           placeholder={t.auth.addressPlaceholder} required />
       </div>
 
-      <Button type="submit" className="w-full rounded-full" disabled={isLoading || (formData.visitor_type === 'organisation' && (!formData.bio?.trim() || currentWordCount > wordLimit))}>
+      <Button type="submit" className="w-full rounded-full" disabled={isLoading}>
         {isLoading
           ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t.auth.creating}</>
           : t.auth.register}

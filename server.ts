@@ -3457,6 +3457,216 @@ function sanitizePortfolioForScope(portfolio: any, scope: "public" | "self" | "a
   };
 }
 
+function computeUserGamification(user: any) {
+  if (!user) return null;
+  const role = user.role || "personne_physique";
+  const isAdmin = role === "admin";
+  const isVisitor = role === "visitor";
+  const isPartner = role === "partenaire";
+  const isOrgVisitor = isVisitor && user.visitor_type === "organisation";
+  const isIndividualVisitor = isVisitor && !isOrgVisitor;
+
+  const bioText = typeof user.bio === "string" ? user.bio.trim() : "";
+  const hasBio = bioText.length >= 15;
+  const hasAvatar = Boolean(user.avatar && !String(user.avatar).includes("api.dicebear.com"));
+  const portfolio = user.portfolio || {};
+  const portfolioCount =
+    (Array.isArray(portfolio.images) ? portfolio.images.length : 0) +
+    (Array.isArray(portfolio.videos) ? portfolio.videos.length : 0) +
+    (Array.isArray(portfolio.documents) ? portfolio.documents.length : 0);
+  const hasPortfolio = portfolioCount > 0;
+  const hasWebsiteOrInfo = Boolean(
+    (typeof user.website === "string" && user.website.trim()) ||
+    (typeof user.additional_info === "string" && user.additional_info.trim())
+  );
+
+  const userPostsCount = Array.from(posts.values()).filter((p: any) => p.author_id === user.id).length;
+  const userProjectsCount = Array.from(projects.values()).filter(
+    (p: any) =>
+      p.creator_id === user.id ||
+      (Array.isArray(p.applications) && p.applications.some((a: any) => a.applicant_id === user.id))
+  ).length;
+  const userMessagesCount = Array.from(messages.values()).filter((m: any) => m.sender_id === user.id).length;
+
+  const needsBio = !isAdmin && !isIndividualVisitor;
+  const needsPortfolio = !isAdmin && !isVisitor && !isPartner;
+
+  const actions: Array<{
+    id: string;
+    title_fr: string;
+    title_en: string;
+    description_fr: string;
+    description_en: string;
+    xp: number;
+    completed: boolean;
+    required_to_unlock: boolean;
+    action_url: string;
+    cta_fr: string;
+    cta_en: string;
+    category: "core" | "growth";
+  }> = [];
+
+  if (needsBio) {
+    actions.push({
+      id: "write_bio",
+      title_fr: "Rédiger votre présentation",
+      title_en: "Write your presentation",
+      description_fr: "Présentez votre parcours, vos œuvres ou votre structure en 200 mots max dans votre espace individuel.",
+      description_en: "Introduce your background, works, or organization in up to 200 words in your personal space.",
+      xp: 100,
+      completed: hasBio,
+      required_to_unlock: true,
+      action_url: "/dashboard#presentation",
+      cta_fr: "Rédiger ma présentation",
+      cta_en: "Write presentation",
+      category: "core"
+    });
+  }
+
+  actions.push({
+    id: "upload_avatar",
+    title_fr: "Ajouter votre photo de profil",
+    title_en: "Add your profile photo",
+    description_fr: "Importez une photo de profil ou un logo officiel pour personnaliser votre identité.",
+    description_en: "Upload a profile photo or official logo to personalize your identity.",
+    xp: 75,
+    completed: hasAvatar,
+    required_to_unlock: !isAdmin,
+    action_url: "/dashboard#avatar",
+    cta_fr: "Ajouter une photo",
+    cta_en: "Upload photo",
+    category: "core"
+  });
+
+  if (needsPortfolio) {
+    actions.push({
+      id: "add_portfolio_item",
+      title_fr: "Publier votre première création / média",
+      title_en: "Publish your first creation / media",
+      description_fr: "Ajoutez au moins une image, vidéo ou document dans votre galerie pour enrichir votre vitrine.",
+      description_en: "Add at least one image, video, or document to your gallery to showcase your work.",
+      xp: 125,
+      completed: hasPortfolio,
+      required_to_unlock: true,
+      action_url: "/dashboard#gallery",
+      cta_fr: "Ajouter à la galerie",
+      cta_en: "Add to gallery",
+      category: "core"
+    });
+  }
+
+  actions.push({
+    id: "add_website_or_info",
+    title_fr: "Compléter vos liens et infos complémentaires",
+    title_en: "Add website or additional info",
+    description_fr: "Ajoutez un site web ou des précisions complémentaires dans vos paramètres.",
+    description_en: "Add a website or additional details in your profile settings.",
+    xp: 50,
+    completed: hasWebsiteOrInfo,
+    required_to_unlock: false,
+    action_url: "/settings",
+    cta_fr: "Compléter mes infos",
+    cta_en: "Complete info",
+    category: "growth"
+  });
+
+  if (!isVisitor && !isPartner) {
+    actions.push({
+      id: "publish_post",
+      title_fr: "Publier dans le Fil Communauté",
+      title_en: "Publish in Community Feed",
+      description_fr: "Partagez une actualité, une réflexion ou une œuvre avec les membres du réseau.",
+      description_en: "Share news, thoughts, or a creation with network members.",
+      xp: 100,
+      completed: userPostsCount > 0,
+      required_to_unlock: false,
+      action_url: "/feed",
+      cta_fr: "Aller au Fil",
+      cta_en: "Go to Feed",
+      category: "growth"
+    });
+
+    actions.push({
+      id: "join_or_create_project",
+      title_fr: "Lancer ou rejoindre un projet",
+      title_en: "Create or join a project",
+      description_fr: "Proposez une collaboration ou postulez à un projet culturel.",
+      description_en: "Launch a collaboration or apply to a cultural project.",
+      xp: 100,
+      completed: userProjectsCount > 0,
+      required_to_unlock: false,
+      action_url: "/projects",
+      cta_fr: "Explorer les projets",
+      cta_en: "Explore projects",
+      category: "growth"
+    });
+  }
+
+  actions.push({
+    id: "send_message",
+    title_fr: "Démarrer une conversation",
+    title_en: "Start a conversation",
+    description_fr: "Envoyez un premier message à un membre ou un partenaire via la messagerie.",
+    description_en: "Send a first message to a member or partner via messaging.",
+    xp: 50,
+    completed: userMessagesCount > 0,
+    required_to_unlock: false,
+    action_url: "/messages",
+    cta_fr: "Ouvrir la messagerie",
+    cta_en: "Open messages",
+    category: "growth"
+  });
+
+  const requiredActions = actions.filter((a) => a.required_to_unlock);
+  const requiredCompleted = requiredActions.filter((a) => a.completed).length;
+  const isUnlocked = isAdmin || requiredActions.every((a) => a.completed);
+
+  const xp = actions.reduce((sum, a) => sum + (a.completed ? a.xp : 0), 0);
+  const maxXp = actions.reduce((sum, a) => sum + a.xp, 0) || 100;
+  const completionPercent = Math.round((actions.filter((a) => a.completed).length / Math.max(actions.length, 1)) * 100);
+
+  let level = 1;
+  let level_name_fr = "Nouveau Membre";
+  let level_name_en = "New Member";
+  if (xp >= 500) {
+    level = 5;
+    level_name_fr = "Pionnier ArtConnect";
+    level_name_en = "ArtConnect Pioneer";
+  } else if (xp >= 350) {
+    level = 4;
+    level_name_fr = "Ambassadeur Culturel";
+    level_name_en = "Cultural Ambassador";
+  } else if (isUnlocked && xp >= 200) {
+    level = 3;
+    level_name_fr = "Membre Confirmé";
+    level_name_en = "Verified Contributor";
+  } else if (xp >= 75) {
+    level = 2;
+    level_name_fr = "Profil en Progression";
+    level_name_en = "Rising Profile";
+  }
+
+  const nextAction =
+    requiredActions.find((a) => !a.completed) ||
+    actions.find((a) => !a.completed) ||
+    null;
+
+  return {
+    xp,
+    max_xp: maxXp,
+    level,
+    level_name_fr,
+    level_name_en,
+    completion_percent: completionPercent,
+    required_completed_count: requiredCompleted,
+    required_total_count: requiredActions.length,
+    is_unlocked: isUnlocked,
+    locked_sections: isUnlocked ? [] : ["feed", "messages", "projects", "statistics"],
+    next_action: nextAction,
+    actions
+  };
+}
+
 function sanitizeUser(user: any, scope: "public" | "self" | "admin" = "public") {
   if (!user) return null;
   const {
@@ -3486,6 +3696,7 @@ function sanitizeUser(user: any, scope: "public" | "self" | "admin" = "public") 
     const organization_account = isOrganizationUser(user) ? resolveEffectiveOrganizationAccount(user) : null;
     const org_partner_codes = isOrganizationUser(user) ? getPartnerCodesForOrg(user.id) : undefined;
     const storage_usage = computeUserStorageSummary(user, false);
+    const gamification = computeUserGamification(user);
     return {
       ...publicFields,
       portfolio: safePortfolio,
@@ -3500,7 +3711,8 @@ function sanitizeUser(user: any, scope: "public" | "self" | "admin" = "public") 
       subscription,
       organization_account,
       ...(org_partner_codes ? { partner_codes: org_partner_codes } : {}),
-      storage_usage
+      storage_usage,
+      gamification
     };
   }
 
@@ -3762,6 +3974,24 @@ function requireApproved(req: any, res: any, next: any) {
   next();
 }
 
+function requireOnboardingUnlocked(req: any, res: any, next: any) {
+  if (!req.user) {
+    return res.status(401).json({ detail: "Not authenticated" });
+  }
+  if (req.user.role === "admin") {
+    return next();
+  }
+  const gamification = computeUserGamification(req.user);
+  if (gamification && !gamification.is_unlocked) {
+    return res.status(403).json({
+      detail: "Complétez vos missions obligatoires dans votre espace individuel pour débloquer cette rubrique.",
+      code: "ONBOARDING_LOCKED",
+      gamification
+    });
+  }
+  next();
+}
+
 function requireAdmin(req: any, res: any, next: any) {
   if (!req.user) {
     return res.status(401).json({ detail: "Not authenticated" });
@@ -4001,14 +4231,11 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
   if (!address || address.length > 300) {
     return res.status(400).json({ detail: "L'adresse est obligatoire." });
   }
-  if (!isWithinWordLimit(bio)) {
+  if (bio && !isWithinWordLimit(bio)) {
     return res.status(400).json({ detail: "La présentation ne peut pas dépasser 200 mots." });
   }
 
   const visitorType = body.visitor_type === "organisation" ? "organisation" : "individual";
-  if ((rawRole === "personne_morale" || (rawRole === "visitor" && visitorType === "organisation")) && !bio) {
-    return res.status(400).json({ detail: "La présentation de l'organisation est obligatoire." });
-  }
 
   let validatedWebsite = "";
   if (typeof body.website === "string" && body.website.trim()) {
@@ -4156,6 +4383,7 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
     profile_tag: profileTag,
     visitor_type: rawRole === "visitor" ? visitorType : null,
     professional_type: professionalType,
+    organizes_events: rawRole === "personne_morale" ? Boolean(body.organizes_events) : false,
     employees_count: employeesCount,
     income_bracket: incomeBracket,
     turnover_bracket: turnoverBracket,
@@ -4282,6 +4510,10 @@ app.post("/api/auth/logout", (_req, res) => {
 
 app.get("/api/auth/me", requireAuth, (req: any, res) => {
   res.json(sanitizeUser(req.user, "self"));
+});
+
+app.get("/api/gamification/me", requireAuth, (req: any, res) => {
+  res.json(computeUserGamification(req.user));
 });
 
 app.put("/api/artists/me", requireAuth, requireApproved, writeLimiter, (req: any, res) => {
@@ -4991,7 +5223,7 @@ app.get("/api/statistics/campaigns", requireAuth, requireApproved, requireOrgani
   });
 });
 
-app.get(["/api/statistics/explorer", "/api/statistics/v2/explorer"], requireAuth, requireApproved, requireInstitutionStatsAccess, (req, res) => {
+app.get(["/api/statistics/explorer", "/api/statistics/v2/explorer"], requireAuth, requireApproved, requireOnboardingUnlocked, requireInstitutionStatsAccess, (req, res) => {
   const queryCountry = (req.query as Record<string, string>).country;
   const country = getEffectiveCountry(req, queryCountry);
   const { city, sector, domain, gender, profile_tag, income_bracket, turnover_bracket, age_bracket } = req.query as Record<string, string>;
@@ -7043,7 +7275,7 @@ app.get("/api/messages/:userId", requireAuth, requireApproved, (req: any, res) =
   res.json(thread);
 });
 
-app.post("/api/messages", requireAuth, requireApproved, requireActiveIndividualSubscription, writeLimiter, (req: any, res) => {
+app.post("/api/messages", requireAuth, requireApproved, requireOnboardingUnlocked, requireActiveIndividualSubscription, writeLimiter, (req: any, res) => {
   const me = req.user;
   const receiverKey = typeof req.body?.receiver_id === "string" ? req.body.receiver_id.trim() : "";
   const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
@@ -7143,6 +7375,7 @@ app.post(
   "/api/projects",
   requireAuth,
   requireApproved,
+  requireOnboardingUnlocked,
   blockRoles(["visitor", "partenaire"]),
   requireActiveIndividualSubscription,
   writeLimiter,
@@ -7226,6 +7459,7 @@ app.post(
   "/api/projects/:id/apply",
   requireAuth,
   requireApproved,
+  requireOnboardingUnlocked,
   blockRoles(["visitor", "partenaire"]),
   requireActiveIndividualSubscription,
   writeLimiter,
@@ -7333,6 +7567,7 @@ app.post(
   "/api/posts",
   requireAuth,
   requireApproved,
+  requireOnboardingUnlocked,
   blockRoles(["visitor", "partenaire"]),
   requireActiveIndividualSubscription,
   writeLimiter,
@@ -7396,6 +7631,7 @@ app.post(
   "/api/posts/upload",
   requireAuth,
   requireApproved,
+  requireOnboardingUnlocked,
   blockRoles(["visitor", "partenaire"]),
   requireActiveIndividualSubscription,
   uploadLimiter,
